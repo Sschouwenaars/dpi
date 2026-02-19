@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Interview">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2C2016">
+<meta name="description" content="Interviewtool: AI en Professionele Identiteit van Docenten — Kelchtermans">
+
+<!-- Apple Touch Icon -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect fill='%232C2016' width='180' height='180' rx='36'/%3E%3Ctext x='90' y='125' font-size='100' text-anchor='middle' fill='%23F6F1EB'%3E🎓%3C/text%3E%3C/svg%3E">
+
+<title>AI &amp; Professionele Identiteit — Interviewtool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F1EB;
+    --bg-card: #FFFFFF;
+    --text: #2C2C2C;
+    --text-muted: #7A7268;
+    --accent: #B8590C;
+    --accent-light: #F4E6D8;
+    --accent-hover: #9A4A0A;
+    --border: #E4DDD4;
+    --dim1: #D45D00;
+    --dim2: #2E7D6E;
+    --dim3: #5C5DA6;
+    --dim4: #B8336A;
+    --dim5: #3C78A8;
+    --radius: 14px;
+    --shadow: 0 2px 20px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.1);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { overflow: hidden; height: 100%; }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* iOS standalone safe area */
+  @supports (padding-top: env(safe-area-inset-top)) {
+    .app-header { padding-top: calc(2rem + var(--safe-top)); }
+  }
+
+  /* ---- HEADER ---- */
+  .app-header {
+    background: linear-gradient(135deg, #2C2016 0%, #4A3728 50%, #2C2016 100%);
+    color: #F6F1EB;
+    padding: 2rem 1.2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .app-header::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 30% 50%, rgba(184,89,12,0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(92,93,166,0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .header-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  .header-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 0.25rem 0.7rem;
+    border-radius: 100px;
+    margin-bottom: 0.6rem;
+    color: rgba(255,255,255,0.7);
+  }
+  .header-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.3rem, 5vw, 2.2rem);
+    font-weight: 400;
+    line-height: 1.25;
+    margin-bottom: 0.35rem;
+  }
+  .header-sub {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.55);
+    font-weight: 300;
+  }
+
+  /* ---- NAVIGATION ---- */
+  .nav-bar {
+    max-width: 860px;
+    margin: -0.7rem auto 0;
+    padding: 0 0.6rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .nav-inner {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-inner::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    flex: 1;
+    min-width: 50px;
+    padding: 0.65rem 0.25rem;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-align: center;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    transition: all 0.25s ease;
+    position: relative;
+    white-space: nowrap;
+    min-height: 50px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 15%; right: 15%;
+    height: 2.5px;
+    border-radius: 2px;
+    background: transparent;
+    transition: all 0.25s ease;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn.active::after { background: var(--accent); }
+  .nav-btn .nav-icon { display: block; font-size: 1rem; margin-bottom: 0.1rem; }
+  .nav-btn.completed .nav-icon::after { content: ' ✓'; font-size: 0.55rem; color: var(--dim2); }
+
+  /* ---- MAIN ---- */
+  .main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 1.1rem 0.8rem calc(4rem + var(--safe-bottom));
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .main > * { animation: fadeUp 0.3s ease; }
+
+  /* ---- CARDS ---- */
+  .intro-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 1.6rem 1.3rem;
+    box-shadow: var(--shadow);
+  }
+  .intro-card h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    margin-bottom: 0.5rem;
+  }
+  .intro-card p {
+    color: var(--text-muted);
+    margin-bottom: 0.7rem;
+    font-size: 0.88rem;
+  }
+
+  .respondent-form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    margin-top: 1rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.73rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 0.72rem 0.85rem;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 16px;
+    color: var(--text);
+    background: #FDFCFA;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237A7268' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    padding-right: 2.2rem;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+  .field textarea { resize: vertical; min-height: 76px; }
+
+  /* ---- DIMENSION ---- */
+  .dim-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.1rem; }
+  .dim-number {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: #fff; flex-shrink: 0;
+  }
+  .dim-header-text h2 { font-family: 'DM Serif Display', serif; font-size: 1.15rem; font-weight: 400; }
+  .dim-header-text p { font-size: 0.78rem; color: var(--text-muted); }
+
+  .question-card {
+    background: var(--bg-card); border-radius: var(--radius);
+    padding: 1.1rem 1.2rem; box-shadow: var(--shadow);
+    margin-bottom: 0.8rem; border-left: 3px solid var(--border);
+    transition: border-color 0.3s;
+  }
+  .question-card.has-answer { border-left-color: var(--dim2); }
+  .question-card .q-label { font-size: 0.63rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.3rem; }
+  .question-card .q-text { font-size: 0.95rem; font-weight: 500; margin-bottom: 0.2rem; line-height: 1.45; }
+  .question-card .q-hint { font-size: 0.76rem; color: var(--text-muted); font-style: italic; margin-bottom: 0.65rem; }
+  .question-card textarea {
+    width: 100%; padding: 0.65rem 0.85rem;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-family: 'Source Sans 3', sans-serif; font-size: 16px;
+    color: var(--text); background: #FDFCFA;
+    resize: vertical; min-height: 100px;
+    transition: border-color 0.2s; -webkit-appearance: none;
+  }
+  .question-card textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+  /* ---- OVERVIEW ---- */
+  .overview-section {
+    background: var(--bg-card); border-radius: var(--radius);
+    padding: 1.3rem 1.2rem; box-shadow: var(--shadow); margin-bottom: 0.9rem;
+  }
+  .overview-section h3 {
+    font-family: 'DM Serif Display', serif; font-size: 1rem; font-weight: 400;
+    margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .overview-section h3 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+  .overview-item { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+  .overview-item:last-child { border-bottom: none; }
+  .overview-item .ov-q { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.1rem; }
+  .overview-item .ov-a { font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; }
+  .overview-item .ov-a.empty { color: #C4B8AA; font-style: italic; }
+
+  /* ---- BUTTONS ---- */
+  .btn-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.65rem; margin-top: 1.2rem; }
+  .btn {
+    padding: 0.78rem 1.3rem; border: none; border-radius: 10px;
+    font-family: 'Source Sans 3', sans-serif; font-size: 0.86rem; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; -webkit-tap-highlight-color: transparent;
+    min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-export { background: var(--dim2); color: #fff; }
+
+  /* ---- PROGRESS ---- */
+  .progress-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.1rem; }
+  .progress-bar-bg { flex: 1; height: 5px; background: var(--border); border-radius: 10px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 10px; transition: width 0.4s ease; }
+  .progress-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+
+  /* ---- TIMER ---- */
+  .timer {
+    position: fixed; bottom: calc(0.7rem + var(--safe-bottom)); right: 0.7rem;
+    background: var(--bg-card); border-radius: 10px; padding: 0.4rem 0.75rem;
+    box-shadow: var(--shadow-lg); font-size: 0.75rem; font-weight: 600;
+    color: var(--text-muted); z-index: 100; font-variant-numeric: tabular-nums;
+  }
+  .timer span { color: var(--accent); }
+
+  /* ---- SAVE INDICATOR ---- */
+  .save-indicator {
+    position: fixed; bottom: calc(0.7rem + var(--safe-bottom)); left: 0.7rem;
+    background: var(--bg-card); border-radius: 10px; padding: 0.4rem 0.75rem;
+    box-shadow: var(--shadow-lg); font-size: 0.7rem; font-weight: 600;
+    color: var(--dim2); z-index: 100;
+    opacity: 0; transform: translateY(4px); transition: all 0.3s ease; pointer-events: none;
+  }
+  .save-indicator.visible { opacity: 1; transform: translateY(0); }
+
+  /* ---- INTERVIEW LIST ---- */
+  .ili {
+    background: var(--bg-card); border-radius: var(--radius);
+    padding: 1rem 1.1rem; box-shadow: var(--shadow); margin-bottom: 0.6rem;
+    display: flex; justify-content: space-between; align-items: center;
+    -webkit-tap-highlight-color: transparent; cursor: pointer; transition: box-shadow 0.2s;
+  }
+  .ili:active { box-shadow: var(--shadow-lg); }
+  .ili-info { flex: 1; min-width: 0; }
+  .ili-name { font-weight: 600; font-size: 0.93rem; }
+  .ili-meta { font-size: 0.76rem; color: var(--text-muted); }
+  .ili-del {
+    width: 40px; height: 40px; border-radius: 8px; border: 1px solid #E8D0CC;
+    background: none; cursor: pointer; font-size: 0.9rem; color: #C0392B;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent; flex-shrink: 0; margin-left: 0.6rem;
+  }
+
+  /* ---- EMPTY STATE ---- */
+  .empty-state {
+    text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 0.4rem; opacity: 0.35; }
+
+  /* ---- TABLET+ ---- */
+  @media (min-width: 600px) {
+    .respondent-form { grid-template-columns: 1fr 1fr; }
+    .respondent-form .full-width { grid-column: 1 / -1; }
+    .app-header { padding: 2.5rem 2rem 2rem; }
+    .intro-card, .overview-section { padding: 2rem; }
+    .question-card { padding: 1.4rem 1.6rem; }
+    .main { padding: 1.4rem 1rem 3rem; }
+    .nav-btn { font-size: 0.7rem; padding: 0.85rem 0.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-badge">Onderzoeksinstrument</div>
+    <h1 class="header-title">AI &amp; Professionele Identiteit<br>van Docenten</h1>
+    <p class="header-sub">Semi-gestructureerd interview — Kelchtermans (1994)</p>
+  </div>
+</header>
+
+<nav class="nav-bar" id="navBar" style="display:none">
+  <div class="nav-inner" id="navInner">
+    <button class="nav-btn active" data-screen="intro"><span class="nav-icon">◉</span>Start</button>
+    <button class="nav-btn" data-screen="dim1"><span class="nav-icon">①</span>Zelfbeeld</button>
+    <button class="nav-btn" data-screen="dim2"><span class="nav-icon">②</span>Zelfwaarde</button>
+    <button class="nav-btn" data-screen="dim3"><span class="nav-icon">③</span>Taakopvat.</button>
+    <button class="nav-btn" data-screen="dim4"><span class="nav-icon">④</span>Motivatie</button>
+    <button class="nav-btn" data-screen="dim5"><span class="nav-icon">⑤</span>Toekomst</button>
+    <button class="nav-btn" data-screen="overview"><span class="nav-icon">◎</span>Overzicht</button>
+  </div>
+</nav>
+
+<main class="main" id="mainContent"></main>
+
+<div class="timer" id="timer" style="display:none">⏱ <span id="timerValue">00:00</span></div>
+<div class="save-indicator" id="saveIndicator">✓ Opgeslagen</div>
+
+<script>
+// =============================================
+// DATA
+// =============================================
+const DIMENSIONS = [
+  { id:'dim1', title:'Zelfbeeld', subtitle:'Hoe omschrijft de docent zichzelf als professional, en hoe beïnvloedt AI dat beeld?', color:'#D45D00',
+    questions: [
+      { id:'d1q1', text:'Hoe zou u uzelf omschrijven als docent? Wat typeert u?', hint:'Denk aan eigenschappen, stijl, overtuigingen.' },
+      { id:'d1q2', text:'Welke rol speelt technologie, en specifiek AI, in hoe u zichzelf ziet als docent?', hint:'Bijv. innovatief, traditioneel, zoekend...' },
+      { id:'d1q3', text:'Is uw beeld van uzelf als docent veranderd sinds AI-tools beschikbaar kwamen?', hint:'Zo ja, hoe? Kunt u een voorbeeld geven?' },
+      { id:'d1q4', text:'Hoe denkt u dat collega\'s of leerlingen u zien in relatie tot AI-gebruik?', hint:'Wordt u bijv. gezien als voorloper, scepticus?' },
+    ]},
+  { id:'dim2', title:'Zelfwaardegevoel', subtitle:'Hoe waardeert de docent zichzelf, en welke invloed heeft AI op die waardering?', color:'#2E7D6E',
+    questions: [
+      { id:'d2q1', text:'Waaraan ontleent u waardering en voldoening in uw werk?', hint:'Denk aan successen, erkenning, resultaten.' },
+      { id:'d2q2', text:'Heeft de opkomst van AI invloed op uw gevoel van vakbekwaamheid?', hint:'Voelt u zich meer of minder competent? Waarom?' },
+      { id:'d2q3', text:'Zijn er momenten geweest waarop AI uw zelfvertrouwen als docent heeft beïnvloed?', hint:'Zowel positief als negatief.' },
+      { id:'d2q4', text:'In hoeverre ervaart u druk om AI te gebruiken, en wat doet dat met u?', hint:'Van schoolleiding, collega\'s, leerlingen, maatschappij.' },
+    ]},
+  { id:'dim3', title:'Taakopvatting', subtitle:'Wat vindt de docent dat tot de kerntaken behoort, en hoe verandert AI dat?', color:'#5C5DA6',
+    questions: [
+      { id:'d3q1', text:'Wat beschouwt u als uw belangrijkste taken als docent?', hint:'Denk aan kennisoverdracht, begeleiding, opvoeding...' },
+      { id:'d3q2', text:'Zijn er taken die AI (deels) zou kunnen overnemen? Hoe staat u daar tegenover?', hint:'Bijv. nakijkwerk, differentiatie, feedback geven.' },
+      { id:'d3q3', text:'Verandert AI uw opvatting over wat "goed onderwijs" is?', hint:'Bijv. andere nadruk op vaardigheden, kritisch denken.' },
+      { id:'d3q4', text:'Welke nieuwe taken of verantwoordelijkheden brengt AI met zich mee voor docenten?', hint:'Bijv. AI-geletterdheid, ethiek, plagiaat, digitale vaardigheden.' },
+    ]},
+  { id:'dim4', title:'Beroepsmotivatie', subtitle:'Waarom koos en blijft de docent in het onderwijs, en wat betekent AI daarvoor?', color:'#B8336A',
+    questions: [
+      { id:'d4q1', text:'Waarom bent u docent geworden en wat houdt u gemotiveerd?', hint:'Oorspronkelijke drijfveren en huidige motivatie.' },
+      { id:'d4q2', text:'Heeft AI invloed op uw motivatie om in het onderwijs te werken?', hint:'Positief: nieuwe mogelijkheden? Negatief: bedreiging?' },
+      { id:'d4q3', text:'Ervaart u AI als iets dat het beroep aantrekkelijker of juist minder aantrekkelijk maakt?', hint:'Voor uzelf en/of voor toekomstige docenten.' },
+      { id:'d4q4', text:'Welk gevoel overheerst als u denkt aan AI in uw dagelijkse lespraktijk?', hint:'Bijv. enthousiasme, onzekerheid, nieuwsgierigheid, weerstand.' },
+    ]},
+  { id:'dim5', title:'Toekomstperspectief', subtitle:'Hoe ziet de docent de toekomst van het beroep in relatie tot AI?', color:'#3C78A8',
+    questions: [
+      { id:'d5q1', text:'Hoe ziet u de toekomst van het docentschap in een wereld met AI?', hint:'Over 5-10 jaar – wat verandert er?' },
+      { id:'d5q2', text:'Welke rol ziet u voor uzelf in die toekomst?', hint:'Ziet u zichzelf meebewegen, specialiseren, iets anders doen?' },
+      { id:'d5q3', text:'Wat zou u nodig hebben om u goed voor te bereiden op de veranderingen door AI?', hint:'Bijv. scholing, beleid, tijd, ondersteuning.' },
+      { id:'d5q4', text:'Wat hoopt u dat behouden blijft in het onderwijs, ongeacht technologische ontwikkelingen?', hint:'De kern van het docentschap.' },
+    ]},
+];
+
+// =============================================
+// STATE
+// =============================================
+const STORAGE_KEY = 'kelchtermans_interviews';
+let allInterviews = [];
+let currentId = null;
+let answers = {};
+let respondent = { code:'',geslacht:'',ervaring:'',niveau:'',vak:'',datum:'',notities:'' };
+let timerSeconds = 0;
+let timerInterval = null;
+let currentScreen = 'home';
+let saveTimer = null;
+
+// =============================================
+// STORAGE
+// =============================================
+function load() { try { allInterviews = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { allInterviews = []; } }
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allInterviews)); flashSave(); } catch(e) { console.warn(e); } }
+function flashSave() { const el=document.getElementById('saveIndicator'); el.classList.add('visible'); setTimeout(()=>el.classList.remove('visible'),1200); }
+
+function persist() {
+  if (!currentId) return;
+  const iv = allInterviews.find(i=>i.id===currentId);
+  if (!iv) return;
+  iv.respondent={...respondent}; iv.answers={...answers}; iv.timerSeconds=timerSeconds; iv.lastModified=new Date().toISOString();
+  save();
+}
+function debouncePersist() { clearTimeout(saveTimer); saveTimer=setTimeout(persist,350); }
+
+function newInterview() {
+  const id = 'iv_'+Date.now()+'_'+Math.random().toString(36).substr(2,5);
+  allInterviews.push({ id, respondent:{code:'',geslacht:'',ervaring:'',niveau:'',vak:'',datum:new Date().toISOString().split('T')[0],notities:''}, answers:{}, timerSeconds:0, created:new Date().toISOString(), lastModified:new Date().toISOString() });
+  save(); return id;
+}
+function openInterview(id) {
+  const iv=allInterviews.find(i=>i.id===id); if(!iv) return false;
+  currentId=id; respondent={...iv.respondent}; answers={...iv.answers}; timerSeconds=iv.timerSeconds||0; return true;
+}
+function removeInterview(id) {
+  allInterviews=allInterviews.filter(i=>i.id!==id); save();
+  if(currentId===id){ currentId=null; answers={}; respondent={code:'',geslacht:'',ervaring:'',niveau:'',vak:'',datum:'',notities:''}; timerSeconds=0; }
+}
+
+// =============================================
+// RENDER ENGINE
+// =============================================
+function go(screen) {
+  if(currentScreen==='intro') grabRespondent();
+  currentScreen=screen;
+  const main=document.getElementById('mainContent'), nav=document.getElementById('navBar'), tmr=document.getElementById('timer');
+  const inIv = screen!=='home';
+  nav.style.display = inIv?'':'none';
+  tmr.style.display = (inIv && screen!=='intro')?'':'none';
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.screen===screen));
+
+  if(screen==='home'){ main.innerHTML=renderHome(); bindHome(); }
+  else if(screen==='intro'){ main.innerHTML=renderIntro(); bindIntro(); }
+  else if(screen==='overview'){ main.innerHTML=renderOverview(); bindOverview(); }
+  else { const d=DIMENSIONS.find(x=>x.id===screen); if(d){ main.innerHTML=renderDim(d); bindDim(d); } }
+
+  window.scrollTo({top:0,behavior:'smooth'});
+  updateTimerUI();
+}
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+// ---- HOME ----
+function renderHome() {
+  let h=`<div class="intro-card"><h2>Mijn interviews</h2><p>Alle gegevens worden lokaal op dit apparaat opgeslagen — ook offline beschikbaar.</p>
+    <div class="btn-row" style="justify-content:flex-end;margin-top:0.8rem"><button class="btn btn-primary" id="btnNew">+ Nieuw interview</button></div></div>`;
+  if(!allInterviews.length){
+    h+=`<div class="empty-state"><div class="icon">🎓</div><p style="font-size:0.88rem">Nog geen interviews.<br>Tik op "Nieuw interview" om te beginnen.</p></div>`;
+  } else {
+    [...allInterviews].sort((a,b)=>new Date(b.lastModified)-new Date(a.lastModified)).forEach(iv=>{
+      const tq=DIMENSIONS.reduce((s,d)=>s+d.questions.length,0);
+      const ta=DIMENSIONS.reduce((s,d)=>s+d.questions.filter(q=>iv.answers[q.id]?.trim()).length,0);
+      const pct=Math.round(ta/tq*100);
+      h+=`<div class="ili" data-open="${iv.id}"><div class="ili-info"><div class="ili-name">${esc(iv.respondent.code||'Geen code')}</div><div class="ili-meta">${iv.respondent.datum||'—'} · ${iv.respondent.niveau||'—'} · ${pct}%</div></div><button class="ili-del" data-rm="${iv.id}">🗑</button></div>`;
+    });
+  }
+  return h;
+}
+function bindHome(){
+  document.getElementById('btnNew').onclick=()=>{ const id=newInterview(); openInterview(id); go('intro'); };
+  document.querySelectorAll('[data-open]').forEach(el=>el.onclick=e=>{ if(e.target.closest('[data-rm]')) return; openInterview(el.dataset.open); go('intro'); });
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const iv=allInterviews.find(i=>i.id===b.dataset.rm); if(confirm(`"${iv?.respondent?.code||'dit interview'}" verwijderen?`)){ removeInterview(b.dataset.rm); go('home'); }});
+}
+
+// ---- INTRO ----
+function renderIntro(){
+  return `<div class="intro-card"><h2>Interview instellen</h2>
+    <p>Vul de achtergrondgegevens in. Dit interview is <strong>anoniem</strong> — er worden geen namen of scholen geregistreerd.</p>
+    <p style="font-size:0.84rem;margin-bottom:0.2rem">
+      <strong style="color:var(--dim1)">① Zelfbeeld</strong> · <strong style="color:var(--dim2)">② Zelfwaardegevoel</strong> · <strong style="color:var(--dim3)">③ Taakopvatting</strong> · <strong style="color:var(--dim4)">④ Beroepsmotivatie</strong> · <strong style="color:var(--dim5)">⑤ Toekomstperspectief</strong></p>
+    <p style="color:var(--text-muted);font-size:0.78rem;margin-top:0.6rem">Antwoorden worden automatisch opgeslagen op dit apparaat.</p>
+    <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0">
+    <div class="respondent-form">
+      <div class="field"><label>Onderwijsniveau</label><select id="rNiveau"><option value="">Selecteer...</option>${['PO','VMBO','HAVO','VWO','MBO','HBO','WO','Anders'].map(n=>`<option value="${n}"${respondent.niveau===n?' selected':''}>${n==='PO'?'Primair onderwijs':n}</option>`).join('')}</select></div>
+      <div class="field"><label>Onderwijservaring (jaren)</label><select id="rErvaring"><option value="">Selecteer...</option>${['0-2 jaar','3-5 jaar','6-10 jaar','11-15 jaar','16-20 jaar','20+ jaar'].map(n=>`<option value="${n}"${respondent.ervaring===n?' selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="field"><label>Geslacht</label><select id="rGeslacht"><option value="">Selecteer...</option>${['Man','Vrouw','Non-binair','Zeg ik liever niet'].map(n=>`<option value="${n}"${respondent.geslacht===n?' selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="field"><label>Vak(ken)</label><input type="text" id="rVak" placeholder="Bijv. Nederlands, Wiskunde" value="${esc(respondent.vak)}"></div>
+      <div class="field"><label>Respondentcode</label><input type="text" id="rCode" placeholder="Bijv. R01, R02..." value="${esc(respondent.code)}"></div>
+      <div class="field"><label>Datum interview</label><input type="date" id="rDatum" value="${respondent.datum||new Date().toISOString().split('T')[0]}"></div>
+      <div class="field full-width"><label>Notities interviewer (optioneel)</label><textarea id="rNotities" placeholder="Context, setting, bijzonderheden">${esc(respondent.notities)}</textarea></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-secondary" id="btnBack">← Terug</button><button class="btn btn-primary" id="btnStart">Start interview →</button></div></div>`;
+}
+function bindIntro(){
+  document.getElementById('btnStart').onclick=()=>{ grabRespondent(); if(!timerInterval) startClock(); go('dim1'); };
+  document.getElementById('btnBack').onclick=()=>{ grabRespondent(); stopClock(); go('home'); };
+  ['rCode','rGeslacht','rErvaring','rNiveau','rVak','rDatum','rNotities'].forEach(id=>{ document.getElementById(id)?.addEventListener('input',()=>{ grabRespondent(); }); });
+}
+function grabRespondent(){
+  ['code:rCode','geslacht:rGeslacht','ervaring:rErvaring','niveau:rNiveau','vak:rVak','datum:rDatum','notities:rNotities'].forEach(p=>{
+    const [k,id]=p.split(':'); const el=document.getElementById(id); if(el) respondent[k]=el.value;
+  });
+  debouncePersist();
+}
+
+// ---- DIMENSION ----
+function renderDim(dim){
+  const idx=DIMENSIONS.indexOf(dim), ans=dim.questions.filter(q=>answers[q.id]?.trim()).length, tot=dim.questions.length, pct=Math.round(ans/tot*100);
+  let h=`<div class="dim-header"><div class="dim-number" style="background:${dim.color}">${idx+1}</div><div class="dim-header-text"><h2>${dim.title}</h2><p>${dim.subtitle}</p></div></div>
+    <div class="progress-row"><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:${dim.color}"></div></div><span class="progress-label">${ans}/${tot}</span></div>`;
+  dim.questions.forEach((q,qi)=>{
+    const v=answers[q.id]||'';
+    h+=`<div class="question-card ${v.trim()?'has-answer':''}"><div class="q-label">Vraag ${qi+1}</div><div class="q-text">${q.text}</div><div class="q-hint">${q.hint}</div><textarea id="${q.id}" placeholder="Noteer het antwoord hier...">${esc(v)}</textarea></div>`;
+  });
+  const prev=idx>0?DIMENSIONS[idx-1].id:'intro', next=idx<DIMENSIONS.length-1?DIMENSIONS[idx+1].id:'overview';
+  const nextLbl=idx<DIMENSIONS.length-1?DIMENSIONS[idx+1].title+' →':'Overzicht →';
+  h+=`<div class="btn-row"><button class="btn btn-secondary" data-go="${prev}">← Vorige</button><button class="btn btn-primary" data-go="${next}">${nextLbl}</button></div>`;
+  return h;
+}
+function bindDim(dim){
+  dim.questions.forEach(q=>{ const el=document.getElementById(q.id); if(el) el.oninput=()=>{ answers[q.id]=el.value; el.closest('.question-card').classList.toggle('has-answer',el.value.trim().length>0); updateNav(); debouncePersist(); }; });
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+}
+
+// ---- OVERVIEW ----
+function renderOverview(){
+  const tq=DIMENSIONS.reduce((s,d)=>s+d.questions.length,0), ta=DIMENSIONS.reduce((s,d)=>s+d.questions.filter(q=>answers[q.id]?.trim()).length,0), pct=Math.round(ta/tq*100);
+  let h=`<div class="dim-header"><div class="dim-number" style="background:var(--accent)">◎</div><div class="dim-header-text"><h2>Overzicht</h2><p>${respondent.code?esc(respondent.code)+' — ':''}${ta}/${tq} vragen</p></div></div>
+    <div class="progress-row"><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:var(--accent)"></div></div><span class="progress-label">${pct}%</span></div>`;
+  DIMENSIONS.forEach(dim=>{
+    h+=`<div class="overview-section"><h3><span class="dot" style="background:${dim.color}"></span>${dim.title}</h3>`;
+    dim.questions.forEach((q,qi)=>{ const v=answers[q.id]?.trim(); h+=`<div class="overview-item"><div class="ov-q">V${qi+1}: ${q.text}</div><div class="ov-a ${v?'':'empty'}">${v?esc(v):'Niet beantwoord'}</div></div>`; });
+    h+=`</div>`;
+  });
+  h+=`<div class="btn-row"><button class="btn btn-secondary" data-go="dim5">← Vorige</button><button class="btn btn-export" id="btnTxt">⬇ Tekst</button><button class="btn btn-primary" id="btnJson">⬇ JSON</button></div>
+    <div class="btn-row" style="justify-content:center;margin-top:0.3rem"><button class="btn btn-secondary" id="btnHomeOv">← Alle interviews</button></div>`;
+  return h;
+}
+function bindOverview(){
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  document.getElementById('btnTxt')?.addEventListener('click',exportTxt);
+  document.getElementById('btnJson')?.addEventListener('click',exportJson);
+  document.getElementById('btnHomeOv')?.addEventListener('click',()=>{ persist(); stopClock(); go('home'); });
+}
+
+// ---- NAV ----
+function updateNav(){
+  DIMENSIONS.forEach(dim=>{ const ok=dim.questions.every(q=>answers[q.id]?.trim()); document.querySelector(`.nav-btn[data-screen="${dim.id}"]`)?.classList.toggle('completed',ok); });
+}
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.onclick=()=>{ if(currentScreen==='intro') grabRespondent(); go(btn.dataset.screen); });
+
+// ---- TIMER ----
+function startClock(){ if(timerInterval) return; document.getElementById('timer').style.display=''; updateTimerUI(); timerInterval=setInterval(()=>{ timerSeconds++; updateTimerUI(); },1000); }
+function stopClock(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+function updateTimerUI(){ const m=String(Math.floor(timerSeconds/60)).padStart(2,'0'), s=String(timerSeconds%60).padStart(2,'0'); const el=document.getElementById('timerValue'); if(el) el.textContent=m+':'+s; }
+
+// ---- EXPORT ----
+function exportTxt(){
+  let t=`INTERVIEW: AI & PROFESSIONELE IDENTITEIT VAN DOCENTEN\nKelchtermans' persoonlijk interpretatiekader\n${'═'.repeat(55)}\n\nRESPONDENTGEGEVENS (ANONIEM)\nCode:            ${respondent.code}\nGeslacht:        ${respondent.geslacht}\nOnderwijservaring: ${respondent.ervaring}\nNiveau:          ${respondent.niveau}\nVak(ken):        ${respondent.vak}\nDatum:           ${respondent.datum}\nDuur:            ${document.getElementById('timerValue')?.textContent||'—'}\nNotities:        ${respondent.notities}\n\n`;
+  DIMENSIONS.forEach((dim,i)=>{
+    t+=`${'─'.repeat(55)}\nDIMENSIE ${i+1}: ${dim.title.toUpperCase()}\n${dim.subtitle}\n${'─'.repeat(55)}\n\n`;
+    dim.questions.forEach((q,qi)=>{ t+=`Vraag ${qi+1}: ${q.text}\nAntwoord: ${answers[q.id]?.trim()||'[Niet beantwoord]'}\n\n`; });
+  });
+  dl(t,`interview_${respondent.code||'export'}_${respondent.datum||'datum'}.txt`,'text/plain');
+}
+function exportJson(){
+  const data={meta:{instrument:'AI & Professionele Identiteit — Kelchtermans',exportDatum:new Date().toISOString(),duur:document.getElementById('timerValue')?.textContent||'—'},respondent,dimensies:DIMENSIONS.map(dim=>({id:dim.id,naam:dim.title,beschrijving:dim.subtitle,vragen:dim.questions.map(q=>({id:q.id,vraag:q.text,antwoord:answers[q.id]?.trim()||null}))}))};
+  dl(JSON.stringify(data,null,2),`interview_${respondent.code||'export'}_${respondent.datum||'datum'}.json`,'application/json');
+}
+function dl(content,name,mime){
+  const b=new Blob([content],{type:mime+';charset=utf-8'}), u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u; a.download=name; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
+}
+
+// ---- SAVE ON BACKGROUND / CLOSE ----
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ if(currentScreen==='intro') grabRespondent(); persist(); }});
+window.addEventListener('beforeunload',()=>{ if(currentScreen==='intro') grabRespondent(); persist(); });
+
+// ---- INIT ----
+load();
+go('home');
+</script>
+</body>
+</html>
