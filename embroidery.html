@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kruissteek Patroon Generator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:#1a1a2e;color:#e0e0e0;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#topbar{background:#16213e;padding:.5rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;border-bottom:1px solid #0f3460;flex-shrink:0}
+#topbar h1{font-size:1rem;font-weight:700;color:#e94560;white-space:nowrap}
+.ctrl{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:#aaa}
+.ctrl label{white-space:nowrap}
+.ctrl input[type=range]{width:80px;accent-color:#e94560}
+.ctrl input[type=number]{width:48px;background:#0f3460;border:1px solid #1a4a8a;color:#e0e0e0;border-radius:4px;padding:.2rem .3rem;font-size:.78rem}
+.btn{background:#e94560;color:#fff;border:none;border-radius:6px;padding:.35rem .75rem;font-size:.78rem;cursor:pointer;white-space:nowrap;font-weight:600}
+.btn:hover{background:#c73652}
+.btn.sec{background:#0f3460;color:#a0c4ff}
+.btn.sec:hover{background:#1a4a8a}
+.btn.grn{background:#2d6a4f}
+.btn.grn:hover{background:#1b4332}
+#upload-label{background:#0f3460;border:1px dashed #e94560;color:#e94560;border-radius:6px;padding:.35rem .75rem;font-size:.78rem;cursor:pointer;white-space:nowrap;font-weight:600}
+#upload-label:hover{background:#1a2a5e}
+#file-in{display:none}
+#layout{display:flex;flex:1;overflow:hidden}
+#sidebar{width:220px;background:#16213e;border-right:1px solid #0f3460;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#sidebar-tabs{display:flex;border-bottom:1px solid #0f3460}
+.tab-btn{flex:1;padding:.45rem;font-size:.72rem;background:none;border:none;color:#888;cursor:pointer;font-weight:600}
+.tab-btn.active{color:#e94560;border-bottom:2px solid #e94560}
+#legend-panel,#info-panel{flex:1;overflow-y:auto;padding:.5rem}
+.legend-item{display:flex;align-items:center;gap:.4rem;padding:.25rem .3rem;border-radius:4px;font-size:.72rem;cursor:pointer;border:1px solid transparent}
+.legend-item:hover{background:#0f3460}
+.legend-item.done-all{opacity:.45}
+.legend-item.selected{border-color:#e94560}
+.swatch{width:18px;height:18px;border-radius:3px;flex-shrink:0;border:1px solid rgba(255,255,255,.15)}
+.dmc-code{font-weight:700;color:#a0c4ff;min-width:42px}
+.dmc-name{color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.stitch-cnt{color:#666;font-size:.65rem;min-width:28px;text-align:right}
+#canvas-wrap{flex:1;overflow:hidden;position:relative;background:#0a0a1a;cursor:crosshair}
+#grid-canvas{position:absolute;top:0;left:0;image-rendering:pixelated}
+#status-bar{background:#16213e;padding:.25rem .75rem;font-size:.7rem;color:#666;border-top:1px solid #0f3460;display:flex;gap:1rem;flex-shrink:0}
+#status-bar span{white-space:nowrap}
+.info-row{margin-bottom:.5rem;font-size:.75rem}
+.info-row strong{color:#a0c4ff;display:block;font-size:.65rem;text-transform:uppercase;margin-bottom:.1rem}
+#progress-wrap{padding:.5rem;border-top:1px solid #0f3460}
+.prog-bar-bg{background:#0f3460;border-radius:4px;height:6px;margin-top:.25rem}
+.prog-bar-fill{background:#2d6a4f;height:100%;border-radius:4px;transition:width .3s}
+#zoom-bar{position:absolute;bottom:.5rem;right:.5rem;display:flex;gap:.3rem;z-index:10}
+#zoom-bar button{background:#16213e;border:1px solid #0f3460;color:#aaa;border-radius:4px;width:28px;height:28px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#zoom-bar button:hover{background:#0f3460;color:#fff}
+#view-toggle{position:absolute;top:.5rem;right:.5rem;z-index:10;display:flex;gap:.3rem}
+#view-toggle button{background:#16213e;border:1px solid #0f3460;color:#aaa;border-radius:4px;padding:.25rem .5rem;font-size:.7rem;cursor:pointer}
+#view-toggle button.active{background:#e94560;color:#fff;border-color:#e94560}
+.hidden{display:none!important}
+#empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;color:#444;text-align:center;pointer-events:none}
+#empty-state .big{font-size:4rem}
+#empty-state p{font-size:.9rem}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>✂ Kruissteek</h1>
+  <label id="upload-label">📷 Foto uploaden<input type="file" id="file-in" accept="image/*"></label>
+  <div class="ctrl"><label>Breedte</label><input type="number" id="inp-cols" value="60" min="10" max="100"></div>
+  <div class="ctrl"><label>Hoogte</label><input type="number" id="inp-rows" value="60" min="10" max="100"></div>
+  <div class="ctrl"><label>Max kleuren</label><input type="number" id="inp-maxc" value="30" min="5" max="60"></div>
+  <button class="btn" id="btn-process" disabled>Genereer patroon</button>
+  <button class="btn sec" id="btn-save" disabled>💾 Opslaan</button>
+  <button class="btn sec" id="btn-load">📂 Laden</button>
+  <input type="file" id="load-in" accept=".json" style="display:none">
+</div>
+
+<div id="layout">
+  <aside id="sidebar">
+    <div id="sidebar-tabs">
+      <button class="tab-btn active" data-tab="legend">Kleuren</button>
+      <button class="tab-btn" data-tab="info">Info</button>
+    </div>
+    <div id="legend-panel"></div>
+    <div id="info-panel" class="hidden">
+      <div class="info-row"><strong>Breedte</strong><span id="inf-cols">—</span></div>
+      <div class="info-row"><strong>Hoogte</strong><span id="inf-rows">—</span></div>
+      <div class="info-row"><strong>Totaal steken</strong><span id="inf-total">—</span></div>
+      <div class="info-row"><strong>Kleuren</strong><span id="inf-colors">—</span></div>
+      <div class="info-row"><strong>Klaar</strong><span id="inf-done">—</span></div>
+    </div>
+    <div id="progress-wrap">
+      <div style="font-size:.7rem;color:#888">Voortgang</div>
+      <div class="prog-bar-bg"><div class="prog-bar-fill" id="prog-fill" style="width:0%"></div></div>
+      <div style="font-size:.68rem;color:#666;margin-top:.2rem" id="prog-label">0 / 0</div>
+    </div>
+  </aside>
+
+  <div id="canvas-wrap">
+    <div id="empty-state">
+      <div class="big">🧵</div>
+      <p>Upload een foto om een<br>borduurpatroon te genereren</p>
+    </div>
+    <canvas id="grid-canvas"></canvas>
+    <div id="zoom-bar">
+      <button id="btn-zoom-in" title="Inzoomen">+</button>
+      <button id="btn-zoom-out" title="Uitzoomen">−</button>
+      <button id="btn-zoom-fit" title="Passend">⊡</button>
+    </div>
+    <div id="view-toggle">
+      <button id="btn-view-color" class="active">Kleur</button>
+      <button id="btn-view-symbol">Symbool</button>
+    </div>
+  </div>
+</div>
+
+<div id="status-bar">
+  <span id="st-pos">Cel: —</span>
+  <span id="st-color">Kleur: —</span>
+  <span id="st-zoom">Zoom: 100%</span>
+</div>
+
+<script>
+// ─── DMC DATABASE ───────────────────────────────────────────────────────────
+const DMC=[
+{c:'blanc',n:'White',r:255,g:255,b:255},{c:'ecru',n:'Ecru',r:240,g:234,b:218},
+{c:'B5200',n:'Snow White',r:255,g:255,b:252},{c:'310',n:'Black',r:0,g:0,b:0},
+{c:'150',n:'Dusty Rose UL DK',r:171,g:0,b:59},{c:'151',n:'Dusty Rose VY LT',r:240,g:196,b:196},
+{c:'152',n:'Shell Pink MD LT',r:225,g:160,b:150},{c:'153',n:'Violet VY LT',r:222,g:198,b:222},
+{c:'154',n:'Grape VY DK',r:89,g:43,b:66},{c:'155',n:'MD Blue Violet',r:154,g:147,b:189},
+{c:'157',n:'Cornflower VY LT',r:176,g:188,b:218},{c:'159',n:'LT Gray Blue',r:190,g:196,b:215},
+{c:'160',n:'MD Gray Blue',r:152,g:163,b:191},{c:'161',n:'Gray Blue',r:103,g:115,b:158},
+{c:'162',n:'Bridal Blue',r:220,g:234,b:244},{c:'163',n:'Celadon MD',r:89,g:137,b:103},
+{c:'164',n:'Forest Green LT',r:181,g:208,b:166},{c:'165',n:'Moss Green VY LT',r:239,g:240,b:167},
+{c:'166',n:'Moss Green MD LT',r:194,g:202,b:64},{c:'167',n:'Yellow Beige VY DK',r:178,g:133,b:78},
+{c:'168',n:'Pewter VY LT',r:208,g:208,b:208},{c:'169',n:'Pewter LT',r:172,g:172,b:172},
+{c:'208',n:'Lavender VY DK',r:144,g:97,b:158},{c:'209',n:'Lavender DK',r:178,g:133,b:189},
+{c:'210',n:'Lavender MD',r:205,g:170,b:210},{c:'211',n:'Lavender LT',r:229,g:207,b:232},
+{c:'221',n:'Shell Pink VY DK',r:152,g:66,b:76},{c:'223',n:'Shell Pink LT',r:198,g:127,b:118},
+{c:'224',n:'Shell Pink VY LT',r:224,g:177,b:165},{c:'225',n:'Shell Pink UL LT',r:248,g:222,b:213},
+{c:'300',n:'Mahogany VY DK',r:139,g:60,b:18},{c:'301',n:'Mahogany MD',r:188,g:100,b:48},
+{c:'304',n:'Christmas Red MD',r:176,g:28,b:46},{c:'307',n:'Lemon',r:255,g:234,b:62},
+{c:'309',n:'Rose DK',r:196,g:56,b:82},{c:'311',n:'MD Navy Blue',r:0,g:67,b:110},
+{c:'312',n:'Navy Blue LT',r:0,g:91,b:142},{c:'315',n:'Antique Mauve MD DK',r:149,g:85,b:96},
+{c:'316',n:'Antique Mauve MD',r:186,g:125,b:136},{c:'317',n:'Pewter Gray',r:128,g:128,b:136},
+{c:'318',n:'Steel Gray LT',r:180,g:182,b:190},{c:'319',n:'Pistachio VY DK',r:52,g:103,b:62},
+{c:'320',n:'Pistachio MD',r:106,g:150,b:100},{c:'321',n:'Christmas Red',r:196,g:28,b:46},
+{c:'322',n:'Baby Blue DK',r:72,g:128,b:180},{c:'326',n:'Rose VY DK',r:165,g:25,b:66},
+{c:'327',n:'Violet DK',r:95,g:37,b:103},{c:'333',n:'Blue Violet VY DK',r:92,g:76,b:143},
+{c:'334',n:'Baby Blue MD',r:105,g:157,b:197},{c:'335',n:'Rose',r:234,g:65,b:109},
+{c:'336',n:'Navy Blue',r:12,g:64,b:115},{c:'340',n:'Blue Violet MD',r:154,g:147,b:199},
+{c:'341',n:'Blue Violet LT',r:177,g:183,b:216},{c:'347',n:'Salmon VY DK',r:193,g:40,b:42},
+{c:'349',n:'Coral DK',r:205,g:36,b:46},{c:'350',n:'Coral MD',r:222,g:68,b:68},
+{c:'351',n:'Coral',r:229,g:108,b:99},{c:'352',n:'Coral LT',r:250,g:161,b:145},
+{c:'353',n:'Peach',r:253,g:199,b:183},{c:'355',n:'Terra Cotta DK',r:166,g:77,b:56},
+{c:'356',n:'Terra Cotta MD',r:200,g:110,b:88},{c:'367',n:'Pistachio DK',r:76,g:126,b:80},
+{c:'368',n:'Pistachio LT',r:155,g:192,b:148},{c:'369',n:'Pistachio VY LT',r:207,g:229,b:194},
+{c:'370',n:'Mustard MD',r:180,g:152,b:72},{c:'371',n:'Mustard',r:192,g:168,b:104},
+{c:'372',n:'Mustard LT',r:210,g:192,b:143},{c:'400',n:'Mahogany DK',r:155,g:67,b:22},
+{c:'402',n:'Mahogany VY LT',r:255,g:178,b:127},{c:'407',n:'Desert Sand DK',r:185,g:129,b:101},
+{c:'413',n:'Pewter Gray DK',r:83,g:83,b:91},{c:'414',n:'Steel Gray DK',r:140,g:140,b:148},
+{c:'415',n:'Pearl Gray',r:210,g:210,b:214},{c:'420',n:'Hazel Nut DK',r:161,g:115,b:56},
+{c:'422',n:'Hazel Nut LT',r:209,g:170,b:121},{c:'433',n:'Brown MD',r:133,g:79,b:39},
+{c:'434',n:'Brown LT',r:165,g:106,b:60},{c:'435',n:'Brown VY LT',r:194,g:134,b:85},
+{c:'436',n:'Tan',r:217,g:165,b:107},{c:'437',n:'Tan LT',r:234,g:198,b:156},
+{c:'444',n:'Lemon DK',r:255,g:202,b:0},{c:'445',n:'Lemon LT',r:255,g:248,b:141},
+{c:'451',n:'Shell Gray DK',r:157,g:139,b:133},{c:'452',n:'Shell Gray MD',r:192,g:176,b:170},
+{c:'453',n:'Shell Gray LT',r:216,g:204,b:198},{c:'469',n:'Avocado Green',r:108,g:122,b:52},
+{c:'470',n:'Avocado LT',r:142,g:168,b:70},{c:'471',n:'Avocado VY LT',r:176,g:197,b:107},
+{c:'472',n:'Avocado UL LT',r:216,g:228,b:157},{c:'500',n:'Blue Green VY DK',r:28,g:78,b:58},
+{c:'501',n:'Blue Green DK',r:51,g:104,b:80},{c:'502',n:'Blue Green',r:88,g:142,b:113},
+{c:'503',n:'Blue Green MD',r:138,g:182,b:158},{c:'504',n:'Blue Green VY LT',r:189,g:214,b:200},
+{c:'517',n:'Wedgwood DK',r:42,g:110,b:149},{c:'518',n:'Wedgwood LT',r:70,g:149,b:182},
+{c:'519',n:'Sky Blue',r:124,g:185,b:214},{c:'520',n:'Fern Green DK',r:89,g:101,b:58},
+{c:'522',n:'Fern Green',r:143,g:154,b:106},{c:'523',n:'Fern Green LT',r:170,g:178,b:138},
+{c:'524',n:'Fern Green VY LT',r:197,g:203,b:168},{c:'535',n:'Ash Gray VY LT',r:92,g:92,b:100},
+{c:'543',n:'Beige Brown UL LT',r:237,g:221,b:203},{c:'550',n:'Violet VY DK',r:96,g:28,b:96},
+{c:'552',n:'Violet MD',r:143,g:58,b:143},{c:'553',n:'Violet',r:175,g:95,b:175},
+{c:'554',n:'Violet LT',r:220,g:165,b:220},{c:'561',n:'Jade VY DK',r:36,g:103,b:75},
+{c:'562',n:'Jade MD',r:62,g:141,b:104},{c:'563',n:'Jade LT',r:112,g:177,b:145},
+{c:'564',n:'Jade VY LT',r:160,g:205,b:178},{c:'580',n:'Moss Green DK',r:118,g:128,b:18},
+{c:'581',n:'Moss Green',r:142,g:154,b:36},{c:'597',n:'Turquoise',r:85,g:175,b:188},
+{c:'598',n:'Turquoise LT',r:148,g:208,b:218},{c:'600',n:'Cranberry VY DK',r:206,g:28,b:84},
+{c:'601',n:'Cranberry DK',r:210,g:40,b:98},{c:'602',n:'Cranberry MD',r:228,g:74,b:130},
+{c:'603',n:'Cranberry',r:240,g:120,b:164},{c:'604',n:'Cranberry LT',r:253,g:170,b:199},
+{c:'605',n:'Cranberry VY LT',r:255,g:205,b:220},{c:'606',n:'Bright Orange Red',r:244,g:46,b:24},
+{c:'608',n:'Bright Orange',r:247,g:101,b:50},{c:'610',n:'Drab Brown DK',r:127,g:97,b:57},
+{c:'611',n:'Drab Brown',r:159,g:126,b:79},{c:'612',n:'Drab Brown LT',r:195,g:166,b:120},
+{c:'613',n:'Drab Brown VY LT',r:224,g:205,b:167},{c:'632',n:'Desert Sand UL DK',r:160,g:97,b:66},
+{c:'640',n:'Beige Gray VY DK',r:140,g:127,b:107},{c:'642',n:'Beige Gray DK',r:176,g:163,b:141},
+{c:'644',n:'Beige Gray MD',r:218,g:208,b:190},{c:'645',n:'Beaver Gray VY DK',r:98,g:93,b:88},
+{c:'646',n:'Beaver Gray DK',r:130,g:124,b:116},{c:'647',n:'Beaver Gray MD',r:166,g:160,b:150},
+{c:'648',n:'Beaver Gray LT',r:198,g:193,b:184},{c:'666',n:'Christmas Red Bright',r:230,g:20,b:40},
+{c:'676',n:'Old Gold LT',r:228,g:196,b:130},{c:'677',n:'Old Gold VY LT',r:243,g:228,b:184},
+{c:'680',n:'Old Gold DK',r:186,g:145,b:51},{c:'699',n:'Christmas Green',r:0,g:102,b:30},
+{c:'700',n:'Christmas Green Bright',r:0,g:123,b:39},{c:'701',n:'Christmas Green LT',r:44,g:148,b:60},
+{c:'702',n:'Kelly Green',r:68,g:172,b:76},{c:'703',n:'Chartreuse',r:112,g:192,b:94},
+{c:'704',n:'Chartreuse Bright',r:148,g:210,b:92},{c:'712',n:'Cream',r:252,g:244,b:222},
+{c:'718',n:'Plum',r:162,g:26,b:106},{c:'720',n:'Orange Spice DK',r:216,g:96,b:20},
+{c:'721',n:'Orange Spice MD',r:233,g:131,b:60},{c:'722',n:'Orange Spice LT',r:244,g:164,b:104},
+{c:'725',n:'Topaz',r:255,g:192,b:52},{c:'726',n:'Topaz LT',r:255,g:214,b:96},
+{c:'727',n:'Topaz VY LT',r:255,g:234,b:148},{c:'729',n:'Old Gold MD',r:208,g:167,b:71},
+{c:'730',n:'Olive Green VY DK',r:122,g:116,b:21},{c:'731',n:'Olive Green DK',r:140,g:136,b:34},
+{c:'732',n:'Olive Green',r:160,g:152,b:44},{c:'733',n:'Olive Green MD',r:190,g:182,b:80},
+{c:'734',n:'Olive Green LT',r:212,g:206,b:120},{c:'738',n:'Tan VY LT',r:244,g:218,b:182},
+{c:'739',n:'Tan UL LT',r:252,g:236,b:208},{c:'740',n:'Tangerine',r:255,g:135,b:0},
+{c:'741',n:'Tangerine MD',r:255,g:162,b:30},{c:'742',n:'Tangerine LT',r:255,g:196,b:72},
+{c:'743',n:'Yellow MD',r:255,g:218,b:104},{c:'744',n:'Yellow Pale',r:255,g:234,b:148},
+{c:'745',n:'Yellow Pale LT',r:255,g:242,b:182},{c:'746',n:'Off White',r:255,g:251,b:222},
+{c:'747',n:'Sky Blue VY LT',r:223,g:244,b:248},{c:'754',n:'Peach LT',r:244,g:196,b:178},
+{c:'758',n:'Terra Cotta VY LT',r:233,g:170,b:151},{c:'760',n:'Salmon',r:240,g:153,b:143},
+{c:'761',n:'Salmon LT',r:250,g:190,b:181},{c:'762',n:'Pearl Gray VY LT',r:234,g:234,b:234},
+{c:'775',n:'Baby Blue VY LT',r:212,g:228,b:241},{c:'776',n:'Pink MD',r:252,g:168,b:175},
+{c:'778',n:'Antique Mauve VY LT',r:220,g:180,b:184},{c:'780',n:'Topaz UL VY DK',r:162,g:108,b:27},
+{c:'781',n:'Topaz VY DK',r:178,g:124,b:35},{c:'782',n:'Topaz DK',r:193,g:140,b:44},
+{c:'783',n:'Gold MD',r:208,g:158,b:60},{c:'791',n:'Cornflower VY DK',r:56,g:64,b:116},
+{c:'792',n:'Cornflower DK',r:75,g:96,b:148},{c:'793',n:'Cornflower MD',r:114,g:134,b:178},
+{c:'794',n:'Cornflower LT',r:160,g:176,b:210},{c:'796',n:'Royal Blue DK',r:0,g:70,b:142},
+{c:'797',n:'Royal Blue',r:0,g:86,b:172},{c:'798',n:'Delft Blue DK',r:58,g:112,b:176},
+{c:'799',n:'Delft Blue MD',r:102,g:148,b:204},{c:'800',n:'Delft Blue Pale',r:172,g:200,b:228},
+{c:'801',n:'Coffee Brown DK',r:109,g:64,b:26},{c:'806',n:'Peacock Blue DK',r:0,g:136,b:164},
+{c:'807',n:'Peacock Blue',r:72,g:174,b:200},{c:'809',n:'Delft Blue',r:134,g:166,b:212},
+{c:'813',n:'Blue LT',r:158,g:194,b:223},{c:'814',n:'Garnet DK',r:142,g:0,b:46},
+{c:'815',n:'Garnet MD',r:162,g:16,b:56},{c:'816',n:'Garnet',r:182,g:28,b:56},
+{c:'817',n:'Coral Red VY DK',r:196,g:28,b:36},{c:'818',n:'Baby Pink',r:255,g:213,b:210},
+{c:'819',n:'Baby Pink LT',r:255,g:229,b:227},{c:'820',n:'Royal Blue VY DK',r:0,g:54,b:117},
+{c:'822',n:'Beige Gray LT',r:233,g:224,b:207},{c:'823',n:'Navy Blue DK',r:12,g:30,b:90},
+{c:'824',n:'Blue VY DK',r:44,g:94,b:143},{c:'825',n:'Blue DK',r:56,g:118,b:168},
+{c:'826',n:'Blue MD',r:90,g:152,b:195},{c:'827',n:'Blue VY LT',r:178,g:213,b:235},
+{c:'828',n:'Sky Blue UL LT',r:200,g:234,b:244},{c:'829',n:'Golden Olive VY DK',r:142,g:108,b:46},
+{c:'830',n:'Golden Olive DK',r:158,g:126,b:60},{c:'831',n:'Golden Olive MD',r:176,g:144,b:74},
+{c:'832',n:'Golden Olive',r:194,g:162,b:90},{c:'833',n:'Golden Olive LT',r:212,g:185,b:120},
+{c:'834',n:'Golden Olive VY LT',r:228,g:208,b:152},{c:'838',n:'Beige Brown VY DK',r:102,g:74,b:44},
+{c:'839',n:'Beige Brown DK',r:126,g:96,b:64},{c:'840',n:'Beige Brown MD',r:160,g:124,b:86},
+{c:'841',n:'Beige Brown LT',r:193,g:159,b:119},{c:'842',n:'Beige Brown VY LT',r:218,g:192,b:157},
+{c:'844',n:'Beaver Gray UL DK',r:68,g:64,b:60},{c:'869',n:'Hazel Nut VY DK',r:135,g:88,b:38},
+{c:'890',n:'Pistachio UL DK',r:28,g:76,b:40},{c:'891',n:'Carnation DK',r:246,g:68,b:100},
+{c:'892',n:'Carnation MD',r:252,g:108,b:128},{c:'893',n:'Carnation LT',r:252,g:155,b:164},
+{c:'894',n:'Carnation VY LT',r:252,g:189,b:193},{c:'895',n:'Hunter Green VY DK',r:28,g:76,b:40},
+{c:'898',n:'Coffee Brown VY DK',r:84,g:42,b:12},{c:'899',n:'Rose MD',r:240,g:112,b:132},
+{c:'900',n:'Burnt Orange DK',r:196,g:72,b:0},{c:'902',n:'Garnet VY DK',r:120,g:0,b:34},
+{c:'904',n:'Parrot Green VY DK',r:72,g:120,b:28},{c:'905',n:'Parrot Green DK',r:96,g:148,b:40},
+{c:'906',n:'Parrot Green MD',r:128,g:182,b:60},{c:'907',n:'Parrot Green LT',r:177,g:216,b:98},
+{c:'909',n:'Emerald VY DK',r:0,g:105,b:64},{c:'910',n:'Emerald DK',r:0,g:127,b:78},
+{c:'911',n:'Emerald MD',r:0,g:152,b:98},{c:'912',n:'Emerald LT',r:0,g:180,b:120},
+{c:'913',n:'Nile Green MD',r:118,g:196,b:151},{c:'915',n:'Plum DK',r:146,g:2,b:82},
+{c:'917',n:'Plum MD',r:180,g:16,b:108},{c:'918',n:'Red Copper DK',r:158,g:58,b:20},
+{c:'919',n:'Red Copper',r:182,g:78,b:30},{c:'920',n:'Copper MD',r:186,g:95,b:46},
+{c:'921',n:'Copper',r:200,g:110,b:52},{c:'922',n:'Copper LT',r:220,g:140,b:82},
+{c:'924',n:'Gray Green VY DK',r:66,g:98,b:96},{c:'926',n:'Gray Green MD',r:124,g:162,b:159},
+{c:'927',n:'Gray Green LT',r:168,g:196,b:192},{c:'928',n:'Gray Green VY LT',r:208,g:220,b:218},
+{c:'930',n:'Antique Blue DK',r:74,g:99,b:121},{c:'931',n:'Antique Blue MD',r:114,g:143,b:163},
+{c:'932',n:'Antique Blue LT',r:162,g:187,b:208},{c:'934',n:'Black Avocado',r:44,g:52,b:22},
+{c:'935',n:'Avocado DK',r:72,g:88,b:34},{c:'936',n:'Avocado VY DK',r:78,g:96,b:30},
+{c:'937',n:'Avocado MD',r:106,g:130,b:46},{c:'938',n:'Coffee Brown UL DK',r:62,g:28,b:8},
+{c:'939',n:'Navy Blue VY DK',r:0,g:22,b:70},{c:'943',n:'Aquamarine MD',r:52,g:170,b:148},
+{c:'945',n:'Tawny',r:246,g:196,b:163},{c:'946',n:'Burnt Orange MD',r:224,g:98,b:10},
+{c:'947',n:'Burnt Orange',r:255,g:122,b:46},{c:'948',n:'Peach VY LT',r:255,g:225,b:206},
+{c:'950',n:'Desert Sand LT',r:228,g:181,b:155},{c:'951',n:'Tawny LT',r:251,g:216,b:190},
+{c:'954',n:'Nile Green',r:140,g:208,b:166},{c:'955',n:'Nile Green LT',r:181,g:228,b:196},
+{c:'956',n:'Geranium',r:255,g:108,b:114},{c:'957',n:'Geranium Pale',r:255,g:175,b:178},
+{c:'958',n:'Sea Green DK',r:0,g:168,b:152},{c:'959',n:'Sea Green MD',r:52,g:192,b:180},
+{c:'961',n:'Dusty Rose DK',r:202,g:100,b:112},{c:'962',n:'Dusty Rose MD',r:228,g:140,b:152},
+{c:'963',n:'Dusty Rose UL LT',r:255,g:202,b:202},{c:'964',n:'Sea Green LT',r:150,g:220,b:213},
+{c:'966',n:'Baby Green MD',r:166,g:206,b:168},{c:'970',n:'Pumpkin LT',r:246,g:136,b:36},
+{c:'971',n:'Pumpkin',r:246,g:120,b:0},{c:'972',n:'Canary DP',r:255,g:170,b:0},
+{c:'973',n:'Canary Bright',r:255,g:218,b:0},{c:'975',n:'Golden Brown DK',r:155,g:90,b:20},
+{c:'976',n:'Golden Brown MD',r:196,g:137,b:62},{c:'977',n:'Golden Brown LT',r:222,g:168,b:98},
+{c:'986',n:'Forest Green VY DK',r:44,g:86,b:52},{c:'987',n:'Forest Green DK',r:66,g:116,b:72},
+{c:'988',n:'Forest Green MD',r:100,g:151,b:102},{c:'989',n:'Forest Green',r:140,g:180,b:136},
+{c:'991',n:'Aquamarine DK',r:56,g:130,b:120},{c:'992',n:'Aquamarine',r:96,g:174,b:160},
+{c:'993',n:'Aquamarine LT',r:148,g:204,b:193},{c:'995',n:'Electric Blue DK',r:0,g:142,b:198},
+{c:'996',n:'Electric Blue MD',r:0,g:178,b:232},{c:'3011',n:'Khaki Green DK',r:142,g:138,b:96},
+{c:'3012',n:'Khaki Green MD',r:170,g:164,b:110},{c:'3013',n:'Khaki Green LT',r:198,g:194,b:146},
+{c:'3021',n:'Brown Gray VY DK',r:82,g:76,b:66},{c:'3022',n:'Brown Gray MD',r:142,g:138,b:118},
+{c:'3023',n:'Brown Gray LT',r:180,g:174,b:157},{c:'3024',n:'Brown Gray VY LT',r:220,g:214,b:200},
+{c:'3031',n:'Mocha Brown VY DK',r:72,g:58,b:38},{c:'3032',n:'Mocha Brown MD',r:162,g:142,b:114},
+{c:'3033',n:'Mocha Brown VY LT',r:220,g:202,b:176},{c:'3041',n:'Antique Violet MD',r:160,g:128,b:150},
+{c:'3042',n:'Antique Violet LT',r:196,g:166,b:182},{c:'3045',n:'Yellow Beige DK',r:188,g:150,b:92},
+{c:'3046',n:'Yellow Beige MD',r:214,g:184,b:134},{c:'3047',n:'Yellow Beige LT',r:234,g:214,b:177},
+{c:'3051',n:'Green Gray DK',r:88,g:102,b:66},{c:'3052',n:'Green Gray MD',r:128,g:146,b:104},
+{c:'3053',n:'Green Gray',r:162,g:178,b:140},{c:'3064',n:'Desert Sand',r:196,g:148,b:118},
+{c:'3072',n:'Beaver Gray VY LT',r:224,g:224,b:220},{c:'3078',n:'Golden Yellow VY LT',r:255,g:247,b:180},
+{c:'3325',n:'Baby Blue LT',r:186,g:213,b:234},{c:'3326',n:'Rose LT',r:250,g:183,b:192},
+{c:'3328',n:'Salmon DK',r:215,g:90,b:96},{c:'3340',n:'Apricot MD',r:255,g:130,b:90},
+{c:'3341',n:'Apricot',r:255,g:168,b:128},{c:'3345',n:'Hunter Green DK',r:28,g:92,b:34},
+{c:'3346',n:'Hunter Green',r:68,g:126,b:66},{c:'3347',n:'Yellow Green MD',r:108,g:160,b:96},
+{c:'3348',n:'Yellow Green LT',r:176,g:210,b:152},{c:'3350',n:'Dusty Rose UL DK',r:186,g:54,b:94},
+{c:'3354',n:'Dusty Rose LT',r:224,g:164,b:164},{c:'3362',n:'Pine Green DK',r:78,g:100,b:64},
+{c:'3363',n:'Pine Green MD',r:108,g:138,b:92},{c:'3364',n:'Pine Green',r:146,g:175,b:128},
+{c:'3371',n:'Black Brown',r:36,g:20,b:10},{c:'3607',n:'Plum LT',r:206,g:66,b:148},
+{c:'3608',n:'Plum VY LT',r:228,g:132,b:182},{c:'3609',n:'Plum UL LT',r:244,g:178,b:214},
+{c:'3685',n:'Mauve DK',r:152,g:28,b:72},{c:'3687',n:'Mauve',r:196,g:96,b:116},
+{c:'3688',n:'Mauve MD',r:221,g:156,b:162},{c:'3689',n:'Mauve LT',r:244,g:196,b:200},
+{c:'3705',n:'Melon DK',r:255,g:88,b:108},{c:'3706',n:'Melon MD',r:255,g:138,b:152},
+{c:'3708',n:'Melon LT',r:255,g:190,b:196},{c:'3712',n:'Salmon MD',r:238,g:115,b:108},
+{c:'3713',n:'Salmon VY LT',r:255,g:218,b:213},{c:'3716',n:'Dusty Rose MD LT',r:255,g:183,b:183},
+{c:'3721',n:'Shell Pink DK',r:168,g:84,b:90},{c:'3722',n:'Shell Pink MD',r:194,g:110,b:104},
+{c:'3726',n:'Antique Mauve DK',r:172,g:104,b:118},{c:'3727',n:'Antique Mauve LT',r:226,g:192,b:200},
+{c:'3731',n:'Dusty Rose VY DK',r:218,g:82,b:116},{c:'3733',n:'Dusty Rose',r:234,g:140,b:152},
+{c:'3740',n:'Antique Violet DK',r:128,g:98,b:120},{c:'3743',n:'Antique Violet VY LT',r:218,g:208,b:218},
+{c:'3746',n:'Blue Violet DK',r:118,g:104,b:168},{c:'3747',n:'Blue Violet VY LT',r:208,g:208,b:234},
+{c:'3750',n:'Antique Blue VY DK',r:44,g:68,b:94},{c:'3752',n:'Antique Blue VY LT',r:196,g:210,b:224},
+{c:'3755',n:'Baby Blue',r:136,g:176,b:214},{c:'3760',n:'Wedgwood MD',r:58,g:126,b:166},
+{c:'3761',n:'Sky Blue LT',r:168,g:210,b:232},{c:'3765',n:'Peacock Blue VY DK',r:0,g:112,b:140},
+{c:'3766',n:'Peacock Blue LT',r:116,g:192,b:218},{c:'3768',n:'Gray Green DK',r:90,g:126,b:124},
+{c:'3770',n:'Tawny VY LT',r:255,g:230,b:212},{c:'3771',n:'Terra Cotta UL LT',r:244,g:192,b:170},
+{c:'3772',n:'Desert Sand VY DK',r:158,g:100,b:72},{c:'3773',n:'Desert Sand MD',r:180,g:120,b:90},
+{c:'3776',n:'Mahogany LT',r:218,g:134,b:80},{c:'3777',n:'Terra Cotta VY DK',r:148,g:52,b:36},
+{c:'3778',n:'Terra Cotta LT',r:220,g:144,b:120},{c:'3781',n:'Mocha Brown DK',r:112,g:88,b:66},
+{c:'3782',n:'Mocha Brown LT',r:204,g:180,b:148},{c:'3787',n:'Brown Gray DK',r:102,g:96,b:84},
+{c:'3790',n:'Beige Gray UL DK',r:110,g:98,b:80},{c:'3799',n:'Pewter Gray VY DK',r:60,g:60,b:66},
+{c:'3801',n:'Melon VY DK',r:230,g:50,b:70},{c:'3802',n:'Antique Mauve VY DK',r:132,g:64,b:82},
+{c:'3803',n:'Mauve DK2',r:168,g:42,b:90},{c:'3804',n:'Cyclamen DK',r:232,g:30,b:128},
+{c:'3805',n:'Cyclamen',r:244,g:64,b:148},{c:'3806',n:'Cyclamen LT',r:253,g:134,b:184},
+{c:'3807',n:'Cornflower Blue',r:90,g:106,b:158},{c:'3808',n:'Turquoise UL DK',r:46,g:112,b:124},
+{c:'3809',n:'Turquoise VY DK',r:62,g:140,b:156},{c:'3810',n:'Turquoise DK',r:80,g:162,b:178},
+{c:'3811',n:'Turquoise VY LT',r:178,g:224,b:232},{c:'3812',n:'Sea Green VY DK',r:0,g:138,b:130},
+{c:'3813',n:'Blue Green LT',r:180,g:218,b:200},{c:'3814',n:'Aquamarine DK2',r:62,g:144,b:132},
+{c:'3815',n:'Celadon DK',r:66,g:122,b:90},{c:'3816',n:'Celadon',r:100,g:162,b:124},
+{c:'3817',n:'Celadon LT',r:148,g:194,b:163},{c:'3818',n:'Emerald UL DK',r:0,g:88,b:54},
+{c:'3819',n:'Moss Green LT',r:218,g:222,b:120},{c:'3820',n:'Straw DK',r:224,g:178,b:84},
+{c:'3821',n:'Straw',r:243,g:204,b:110},{c:'3822',n:'Straw LT',r:250,g:222,b:152},
+{c:'3823',n:'Yellow UL Pale',r:255,g:251,b:213},{c:'3824',n:'Apricot LT',r:255,g:195,b:162},
+{c:'3825',n:'Pumpkin Pale',r:255,g:181,b:124},{c:'3826',n:'Golden Brown',r:178,g:115,b:48},
+{c:'3827',n:'Golden Brown Pale',r:244,g:185,b:110},{c:'3828',n:'Hazel Nut Brown',r:182,g:141,b:90},
+{c:'3829',n:'Old Gold VY DK',r:166,g:126,b:30},{c:'3830',n:'Terra Cotta',r:186,g:90,b:66},
+{c:'3831',n:'Raspberry DK',r:182,g:32,b:74},{c:'3832',n:'Raspberry MD',r:218,g:76,b:112},
+{c:'3833',n:'Raspberry LT',r:240,g:140,b:162},{c:'3834',n:'Grape DK',r:116,g:56,b:104},
+{c:'3835',n:'Grape MD',r:154,g:96,b:144},{c:'3836',n:'Grape LT',r:196,g:154,b:190},
+{c:'3837',n:'Lavender UL DK',r:116,g:70,b:136},{c:'3838',n:'Lavender Blue DK',r:82,g:106,b:160},
+{c:'3839',n:'Lavender Blue MD',r:120,g:144,b:188},{c:'3840',n:'Lavender Blue LT',r:168,g:188,b:218},
+{c:'3841',n:'Baby Blue Pale',r:204,g:223,b:242},{c:'3842',n:'Wedgwood DK2',r:34,g:98,b:138},
+{c:'3843',n:'Electric Blue',r:0,g:160,b:218},{c:'3844',n:'Turquoise Bright DK',r:0,g:180,b:202},
+{c:'3845',n:'Turquoise Bright MD',r:0,g:200,b:218},{c:'3846',n:'Turquoise Bright LT',r:0,g:216,b:232},
+{c:'3847',n:'Teal Green DK',r:40,g:126,b:116},{c:'3848',n:'Teal Green MD',r:76,g:162,b:152},
+{c:'3849',n:'Teal Green LT',r:124,g:196,b:186},{c:'3850',n:'Bright Green DK',r:42,g:134,b:106},
+{c:'3851',n:'Bright Green LT',r:88,g:188,b:156},{c:'3852',n:'Straw VY DK',r:196,g:148,b:60},
+{c:'3853',n:'Autumn Gold DK',r:236,g:142,b:52},{c:'3854',n:'Autumn Gold MD',r:248,g:170,b:84},
+{c:'3855',n:'Autumn Gold LT',r:254,g:205,b:134},{c:'3856',n:'Mahogany UL LT',r:255,g:195,b:160},
+{c:'3857',n:'Rosewood DK',r:100,g:32,b:28},{c:'3858',n:'Rosewood MD',r:160,g:74,b:68},
+{c:'3859',n:'Rosewood LT',r:202,g:148,b:134},{c:'3860',n:'Cocoa DK',r:114,g:82,b:78},
+{c:'3861',n:'Cocoa LT',r:172,g:140,b:136},{c:'3862',n:'Mocha Beige DK',r:136,g:108,b:76},
+{c:'3863',n:'Mocha Beige MD',r:164,g:134,b:98},{c:'3864',n:'Mocha Beige LT',r:204,g:178,b:148},
+{c:'3865',n:'Winter White',r:245,g:243,b:235},{c:'3866',n:'Antique White',r:250,g:244,b:237},
+];
+
+// ─── SYMBOLS ────────────────────────────────────────────────────────────────
+const SYMBOLS='■●▲◆★✦◀▶▼◇○□✿❖⬟⬡♦♥♠♣✚✖✜✢×⊕⊗⊘⊙⊞⊠⊟⊡⬛⬜△▽⟐⟑⟒⟓⬠⬡⬢⬣⬤⬥⬦⬧⬨⬩⬪⬫ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let pattern = null; // { cols, rows, cells: code[], done: bool[] }
+let palette = [];   // [{dmc, symbol, count}]
+let dmcMap = {};    // code -> dmc object
+let symbolMap = {}; // code -> symbol
+let zoom = 1;
+let offsetX = 0, offsetY = 0;
+let dragging = false, dragStartX = 0, dragStartY = 0, dragOX = 0, dragOY = 0;
+let viewMode = 'color'; // 'color' | 'symbol'
+let selectedColor = null;
+let loadedImg = null;
+
+// ─── DMC LOOKUP ──────────────────────────────────────────────────────────────
+const dmcIdx = {};
+DMC.forEach(d => dmcIdx[d.c] = d);
+
+function colorDist(r1,g1,b1,r2,g2,b2){
+  const rm=(r1+r2)/2, dr=r1-r2, dg=g1-g2, db=b1-b2;
+  return (2+rm/256)*dr*dr + 4*dg*dg + (2+(255-rm)/256)*db*db;
+}
+
+function findNearestDMC(r,g,b){
+  let best=null, bestD=Infinity;
+  for(const d of DMC){
+    const dist=colorDist(r,g,b,d.r,d.g,d.b);
+    if(dist<bestD){bestD=dist;best=d;}
+  }
+  return best;
+}
+
+// ─── IMAGE → PATTERN ─────────────────────────────────────────────────────────
+function processImage(img){
+  const cols=parseInt(document.getElementById('inp-cols').value)||60;
+  const rows=parseInt(document.getElementById('inp-rows').value)||60;
+  const maxColors=parseInt(document.getElementById('inp-maxc').value)||30;
+
+  const tmp=document.createElement('canvas');
+  tmp.width=cols; tmp.height=rows;
+  const ctx=tmp.getContext('2d');
+  ctx.drawImage(img,0,0,cols,rows);
+  const data=ctx.getImageData(0,0,cols,rows).data;
+
+  // Map each pixel to nearest DMC
+  const cells=[];
+  for(let i=0;i<cols*rows;i++){
+    const r=data[i*4], g=data[i*4+1], b=data[i*4+2], a=data[i*4+3];
+    if(a<30){cells.push('blanc');continue;}
+    cells.push(findNearestDMC(r,g,b).c);
+  }
+
+  // Count frequencies
+  const freq={};
+  cells.forEach(c=>freq[c]=(freq[c]||0)+1);
+  const sorted=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]);
+
+  // Reduce palette to maxColors
+  let finalCells=cells;
+  if(sorted.length>maxColors){
+    const keep=new Set(sorted.slice(0,maxColors));
+    const keepColors=[...keep].map(c=>dmcIdx[c]);
+    finalCells=cells.map(c=>{
+      if(keep.has(c)) return c;
+      const orig=dmcIdx[c];
+      let best=null,bestD=Infinity;
+      keepColors.forEach(kc=>{
+        const d=colorDist(orig.r,orig.g,orig.b,kc.r,kc.g,kc.b);
+        if(d<bestD){bestD=d;best=kc.c;}
+      });
+      return best;
+    });
+  }
+
+  // Build palette
+  const freq2={};
+  finalCells.forEach(c=>freq2[c]=(freq2[c]||0)+1);
+  const palCodes=Object.keys(freq2).sort((a,b)=>freq2[b]-freq2[a]);
+
+  symbolMap={};
+  palCodes.forEach((code,i)=>symbolMap[code]=SYMBOLS[i%SYMBOLS.length]);
+
+  palette=palCodes.map(code=>({
+    dmc:dmcIdx[code], symbol:symbolMap[code], count:freq2[code]
+  }));
+
+  pattern={cols,rows,cells:finalCells,done:new Array(cols*rows).fill(false)};
+  fitToScreen();
+  render();
+  renderLegend();
+  updateInfo();
+  document.getElementById('btn-save').disabled=false;
+  document.getElementById('empty-state').classList.add('hidden');
+}
+
+// ─── CANVAS ──────────────────────────────────────────────────────────────────
+const canvas=document.getElementById('grid-canvas');
+const ctx2=canvas.getContext('2d');
+
+const CELL=16; // base cell size in px
+
+function fitToScreen(){
+  if(!pattern) return;
+  const wrap=document.getElementById('canvas-wrap');
+  const W=wrap.clientWidth, H=wrap.clientHeight;
+  const zoomX=W/(pattern.cols*CELL), zoomY=H/(pattern.rows*CELL);
+  zoom=Math.min(zoomX,zoomY)*0.9;
+  offsetX=(W-pattern.cols*CELL*zoom)/2;
+  offsetY=(H-pattern.rows*CELL*zoom)/2;
+}
+
+function render(){
+  if(!pattern) return;
+  const cw=pattern.cols*CELL*zoom, ch=pattern.rows*CELL*zoom;
+  canvas.width=Math.ceil(cw+Math.abs(offsetX)*2+100);
+  canvas.height=Math.ceil(ch+Math.abs(offsetY)*2+100);
+  canvas.style.left='0'; canvas.style.top='0';
+
+  const c=ctx2;
+  c.clearRect(0,0,canvas.width,canvas.height);
+  c.save();
+  c.translate(offsetX,offsetY);
+  c.scale(zoom,zoom);
+
+  const cs=CELL;
+  for(let row=0;row<pattern.rows;row++){
+    for(let col=0;col<pattern.cols;col++){
+      const i=row*pattern.cols+col;
+      const code=pattern.cells[i];
+      const dmc=dmcIdx[code];
+      const x=col*cs, y=row*cs;
+      const isDone=pattern.done[i];
+
+      if(viewMode==='color'){
+        c.fillStyle=isDone?`rgba(${dmc.r},${dmc.g},${dmc.b},0.35)`:`rgb(${dmc.r},${dmc.g},${dmc.b})`;
+        c.fillRect(x,y,cs,cs);
+        if(isDone){
+          c.strokeStyle='rgba(255,255,255,0.15)';
+          c.lineWidth=1/zoom;
+          c.beginPath();
+          c.moveTo(x+2,y+2); c.lineTo(x+cs-2,y+cs-2);
+          c.moveTo(x+cs-2,y+2); c.lineTo(x+2,y+cs-2);
+          c.stroke();
+        }
+        // Symbol at zoom >= 1.2
+        if(zoom>=1.2){
+          const lum=0.299*dmc.r+0.587*dmc.g+0.114*dmc.b;
+          c.fillStyle=isDone?'rgba(180,180,180,0.4)':(lum>140?'rgba(0,0,0,0.55)':'rgba(255,255,255,0.7)');
+          c.font=`bold ${cs*0.55}px monospace`;
+          c.textAlign='center';
+          c.textBaseline='middle';
+          c.fillText(symbolMap[code]||'?',x+cs/2,y+cs/2+1);
+        }
+      } else {
+        // Symbol view (black & white)
+        c.fillStyle=isDone?'#333':'#fff';
+        c.fillRect(x,y,cs,cs);
+        if(!isDone){
+          const swatch=dmcIdx[code];
+          c.fillStyle=`rgba(${swatch.r},${swatch.g},${swatch.b},0.08)`;
+          c.fillRect(x,y,cs,cs);
+          c.fillStyle='#111';
+          c.font=`bold ${cs*0.55}px monospace`;
+          c.textAlign='center'; c.textBaseline='middle';
+          c.fillText(symbolMap[code]||'?',x+cs/2,y+cs/2+1);
+        } else {
+          c.strokeStyle='#555';
+          c.lineWidth=1/zoom;
+          c.beginPath();
+          c.moveTo(x+2,y+2); c.lineTo(x+cs-2,y+cs-2);
+          c.moveTo(x+cs-2,y+2); c.lineTo(x+2,y+cs-2);
+          c.stroke();
+        }
+      }
+
+      // Highlight selected color
+      if(selectedColor && code===selectedColor && !isDone){
+        c.strokeStyle='rgba(233,69,96,0.9)';
+        c.lineWidth=1.5/zoom;
+        c.strokeRect(x+0.5/zoom,y+0.5/zoom,cs-1/zoom,cs-1/zoom);
+      }
+    }
+  }
+
+  // Grid lines
+  if(zoom>=0.8){
+    c.strokeStyle='rgba(0,0,0,0.18)';
+    c.lineWidth=0.5/zoom;
+    c.beginPath();
+    for(let col=0;col<=pattern.cols;col++){
+      c.moveTo(col*cs,0); c.lineTo(col*cs,pattern.rows*cs);
+    }
+    for(let row=0;row<=pattern.rows;row++){
+      c.moveTo(0,row*cs); c.lineTo(pattern.cols*cs,row*cs);
+    }
+    c.stroke();
+    // Bold every 10
+    c.strokeStyle='rgba(0,0,0,0.4)';
+    c.lineWidth=1/zoom;
+    c.beginPath();
+    for(let col=0;col<=pattern.cols;col+=10){
+      c.moveTo(col*cs,0); c.lineTo(col*cs,pattern.rows*cs);
+    }
+    for(let row=0;row<=pattern.rows;row+=10){
+      c.moveTo(0,row*cs); c.lineTo(pattern.cols*cs,row*cs);
+    }
+    c.stroke();
+  }
+
+  c.restore();
+  document.getElementById('st-zoom').textContent=`Zoom: ${Math.round(zoom*100)}%`;
+}
+
+// ─── LEGEND ──────────────────────────────────────────────────────────────────
+function renderLegend(){
+  const el=document.getElementById('legend-panel');
+  if(!palette.length){el.innerHTML='<div style="color:#555;padding:.5rem;font-size:.75rem">Nog geen patroon</div>';return;}
+  const doneCount={};
+  if(pattern){
+    pattern.cells.forEach((c,i)=>{if(pattern.done[i])doneCount[c]=(doneCount[c]||0)+1;});
+  }
+  el.innerHTML=palette.map(({dmc,symbol,count})=>{
+    const done=doneCount[dmc.c]||0;
+    const allDone=done>=count;
+    const sel=selectedColor===dmc.c;
+    return `<div class="legend-item ${allDone?'done-all':''} ${sel?'selected':''}" data-code="${dmc.c}" title="${dmc.n}">
+      <div class="swatch" style="background:rgb(${dmc.r},${dmc.g},${dmc.b})"></div>
+      <span style="font-size:.75rem;width:14px;text-align:center;flex-shrink:0">${symbol}</span>
+      <span class="dmc-code">DMC ${dmc.c}</span>
+      <span class="dmc-name">${dmc.n}</span>
+      <span class="stitch-cnt">${count}</span>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.legend-item').forEach(el=>{
+    el.onclick=()=>{
+      const code=el.dataset.code;
+      selectedColor=selectedColor===code?null:code;
+      renderLegend(); render();
+    };
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  if(!pattern){return;}
+  const total=pattern.done.length;
+  const done=pattern.done.filter(Boolean).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=`${done} / ${total} (${pct}%)`;
+}
+
+function updateInfo(){
+  if(!pattern) return;
+  document.getElementById('inf-cols').textContent=pattern.cols;
+  document.getElementById('inf-rows').textContent=pattern.rows;
+  document.getElementById('inf-total').textContent=pattern.cols*pattern.rows;
+  document.getElementById('inf-colors').textContent=palette.length;
+  const done=pattern.done.filter(Boolean).length;
+  document.getElementById('inf-done').textContent=`${done} / ${pattern.done.length}`;
+}
+
+// ─── MOUSE / TOUCH ───────────────────────────────────────────────────────────
+function canvasCell(cx,cy){
+  if(!pattern) return null;
+  const col=Math.floor((cx-offsetX)/(CELL*zoom));
+  const row=Math.floor((cy-offsetY)/(CELL*zoom));
+  if(col<0||col>=pattern.cols||row<0||row>=pattern.rows) return null;
+  return {col,row,i:row*pattern.cols+col};
+}
+
+const wrap=document.getElementById('canvas-wrap');
+
+wrap.addEventListener('mousedown',e=>{
+  if(e.button!==0) return;
+  dragging=true; dragStartX=e.clientX; dragStartY=e.clientY;
+  dragOX=offsetX; dragOY=offsetY;
+});
+
+wrap.addEventListener('mousemove',e=>{
+  const rect=wrap.getBoundingClientRect();
+  const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+  const cell=canvasCell(cx,cy);
+  if(cell){
+    const code=pattern.cells[cell.i];
+    const dmc=dmcIdx[code];
+    document.getElementById('st-pos').textContent=`Cel: ${cell.col+1},${cell.row+1}`;
+    document.getElementById('st-color').textContent=`DMC ${dmc.c} — ${dmc.n}`;
+  } else {
+    document.getElementById('st-pos').textContent='Cel: —';
+    document.getElementById('st-color').textContent='Kleur: —';
+  }
+  if(dragging){
+    offsetX=dragOX+(e.clientX-dragStartX);
+    offsetY=dragOY+(e.clientY-dragStartY);
+    render();
+  }
+});
+
+wrap.addEventListener('mouseup',e=>{
+  if(!dragging) return;
+  const moved=Math.abs(e.clientX-dragStartX)+Math.abs(e.clientY-dragStartY);
+  dragging=false;
+  if(moved<4 && pattern){
+    const rect=wrap.getBoundingClientRect();
+    const cell=canvasCell(e.clientX-rect.left,e.clientY-rect.top);
+    if(cell){
+      // If a color is selected in legend, only mark that color; else toggle any
+      if(!selectedColor || pattern.cells[cell.i]===selectedColor){
+        pattern.done[cell.i]=!pattern.done[cell.i];
+        render(); renderLegend(); updateInfo();
+      }
+    }
+  }
+});
+
+wrap.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=wrap.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const factor=e.deltaY<0?1.15:1/1.15;
+  const newZoom=Math.max(0.3,Math.min(20,zoom*factor));
+  offsetX=mx-(mx-offsetX)*(newZoom/zoom);
+  offsetY=my-(my-offsetY)*(newZoom/zoom);
+  zoom=newZoom; render();
+},{passive:false});
+
+// ─── ZOOM BUTTONS ─────────────────────────────────────────────────────────────
+document.getElementById('btn-zoom-in').onclick=()=>{zoom=Math.min(20,zoom*1.25);render();};
+document.getElementById('btn-zoom-out').onclick=()=>{zoom=Math.max(0.3,zoom/1.25);render();};
+document.getElementById('btn-zoom-fit').onclick=()=>{fitToScreen();render();};
+
+// ─── VIEW TOGGLE ─────────────────────────────────────────────────────────────
+document.getElementById('btn-view-color').onclick=function(){
+  viewMode='color'; this.classList.add('active');
+  document.getElementById('btn-view-symbol').classList.remove('active'); render();
+};
+document.getElementById('btn-view-symbol').onclick=function(){
+  viewMode='symbol'; this.classList.add('active');
+  document.getElementById('btn-view-color').classList.remove('active'); render();
+};
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('legend-panel').classList.toggle('hidden',btn.dataset.tab!=='legend');
+    document.getElementById('info-panel').classList.toggle('hidden',btn.dataset.tab!=='info');
+  };
+});
+
+// ─── FILE UPLOAD ─────────────────────────────────────────────────────────────
+document.getElementById('file-in').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{loadedImg=img; document.getElementById('btn-process').disabled=false; processImage(img);};
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(f);
+  e.target.value='';
+});
+
+document.getElementById('btn-process').onclick=()=>{if(loadedImg) processImage(loadedImg);};
+
+// ─── SAVE / LOAD ─────────────────────────────────────────────────────────────
+document.getElementById('btn-save').onclick=()=>{
+  if(!pattern) return;
+  const data={version:1,pattern,palette:palette.map(p=>({code:p.dmc.c,symbol:p.symbol,count:p.count})),symbolMap};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='borduurpatroon.json';
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+document.getElementById('btn-load').onclick=()=>document.getElementById('load-in').click();
+document.getElementById('load-in').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      pattern=data.pattern;
+      symbolMap=data.symbolMap||{};
+      palette=data.palette.map(p=>({dmc:dmcIdx[p.code],symbol:p.symbol,count:p.count}));
+      document.getElementById('btn-save').disabled=false;
+      document.getElementById('empty-state').classList.add('hidden');
+      fitToScreen(); render(); renderLegend(); updateInfo();
+    }catch{alert('Ongeldig bestandsformaat');}
+  };
+  reader.readAsText(f);
+  e.target.value='';
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderLegend();
+window.addEventListener('resize',()=>{if(pattern){fitToScreen();render();}});
+</script>
+</body>
+</html>
